@@ -1,9 +1,51 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
     // Each person can only read and write their own plan.
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      // Which crew this person belongs to.
+      match /private/{doc} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Crews for "Train together". The crew id is the invite code.
+    // Nobody can list crews, so only people who were sent the code can find one.
+    match /crews/{crew} {
+      function crewPath() { return /databases/$(database)/documents/crews/$(crew); }
+      function isMember() {
+        return signedIn() && exists(/databases/$(database)/documents/crews/$(crew)/members/$(request.auth.uid));
+      }
+      function isOwner() { return signedIn() && get(crewPath()).data.owner == request.auth.uid; }
+
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow update: if isOwner() && request.resource.data.owner == resource.data.owner;
+      allow delete: if isOwner();
+
+      // Members: you can add or update only yourself (joining with the code).
+      // You can remove yourself, and the crew owner can remove anyone.
+      match /members/{uid} {
+        allow read: if isMember();
+        allow create, update: if signedIn() && request.auth.uid == uid && exists(crewPath());
+        allow delete: if signedIn() && (request.auth.uid == uid || isOwner());
+      }
+
+      // Shared workouts: every member can read, add, edit and delete them.
+      match /plans/{plan} {
+        allow read, write: if isMember();
+      }
+
+      // Progress and timers: every member can see them, each person writes only their own.
+      match /logs/{uid} {
+        allow read: if isMember();
+        allow write: if isMember() && request.auth.uid == uid;
+      }
     }
   }
 }

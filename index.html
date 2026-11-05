@@ -261,6 +261,101 @@ a.ebtn{text-decoration:none;display:inline-block}
 .nx select{font:500 14px var(--body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%}
 .ovl[hidden]{display:none!important}
 
+/* shared workouts */
+.day .tgdot{position:absolute;left:6px;bottom:6px;width:8px;height:8px;border-radius:50%;background:var(--hi);box-shadow:0 0 0 2px var(--surface)}
+.shared{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:14px}
+.shtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+.shtop h2{font-size:30px;text-transform:uppercase}
+.shtop p{margin:4px 0 0;color:var(--muted);font-size:13.5px;max-width:60ch}
+.pbtn{font:600 14px var(--body);background:var(--ink);color:var(--bg);border:1px solid var(--ink);border-radius:6px;padding:8px 14px;cursor:pointer}
+.pbtn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.pbtn.small{font-size:13px;padding:6px 11px}
+.pbtn.go{background:var(--easy);border-color:var(--easy);color:#fff}
+.pbtn.warn{color:var(--int);border-color:color-mix(in srgb,var(--int) 45%,transparent);background:transparent}
+.pbtn:disabled{opacity:.4;cursor:default}
+.pbtn:focus-visible,.shared input:focus-visible,.shared textarea:focus-visible,.psum:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.shmsg{font-size:13.5px;color:var(--muted);background:var(--soft);border-radius:6px;padding:10px 12px}
+.pform{display:grid;gap:10px;background:var(--soft);border-radius:8px;padding:14px}
+.pform .tgrow{display:flex;flex-wrap:wrap;gap:10px}
+.pform label{display:grid;gap:4px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);flex:1 1 180px}
+.pform input,.pform textarea{font:15px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;text-transform:none;letter-spacing:0;width:100%}
+.pform textarea{min-height:150px;resize:vertical;font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.pform .acts{display:flex;gap:8px;flex-wrap:wrap}
+.plist{display:grid;gap:10px}
+.plgroup{font:700 12px var(--body);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-top:4px}
+.plan{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.plan.istoday{border-color:var(--hi);box-shadow:inset 3px 0 0 var(--hi)}
+.psum{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.psum .pd{font:700 13px var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);min-width:64px;line-height:1.1}
+.psum .pd b{display:block;font-size:24px;color:var(--ink)}
+.psum .pt{flex:1;min-width:0}
+.psum .pt h3{font-size:20px;text-transform:uppercase;overflow-wrap:anywhere}
+.psum .pt small{color:var(--muted);font-size:12.5px}
+.faces{display:flex}
+.face{width:26px;height:26px;border-radius:50%;border:2px solid var(--surface);margin-left:-6px;object-fit:cover;background:var(--soft)}
+.face:first-child{margin-left:0}
+.pbody{border-top:1px solid var(--line);padding:14px;display:grid;gap:16px}
+@media (min-width:860px){.pbody{grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);align-items:start}}
+.items{display:grid;gap:4px}
+.items h4{margin:8px 0 2px;font:700 12px var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.items h4:first-child{margin-top:0}
+.it{display:flex;align-items:flex-start;gap:10px;padding:7px 8px;border-radius:6px;background:var(--soft);cursor:pointer;min-height:40px}
+.it input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--easy);flex:none}
+.it .tx{flex:1;font-size:14.5px;line-height:1.35}
+.it.on .tx{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.it .tgwho{display:flex;gap:2px;flex:none;align-items:center}
+.it .tgwho img{width:18px;height:18px;border-radius:50%}
+.it .spl{font:500 11.5px var(--mono);color:var(--muted);flex:none;margin-top:2px}
+.it.ro{cursor:default}
+.pside{display:grid;gap:12px}
+.clock{border-radius:8px;background:var(--ink);color:var(--bg);padding:14px;display:grid;gap:10px}
+.clock .lab{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;opacity:.7;font-weight:600}
+.clock .big{font:500 clamp(40px,9vw,52px)/1 var(--mono);font-variant-numeric:tabular-nums}
+.clock .acts{display:flex;flex-wrap:wrap;gap:8px}
+.clock .pbtn{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.clock .pbtn.ghost{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
+.clock .pbtn.go{background:var(--easy);border-color:var(--easy);color:#fff}
+.people{display:grid;gap:6px}
+.people h4{margin:0;font:700 12px var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;background:var(--soft)}
+.prow img{width:28px;height:28px;border-radius:50%;flex:none}
+.prow .nm{flex:1;min-width:0;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .nm small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.prow .tm{font:500 15px var(--mono);font-variant-numeric:tabular-nums}
+.prow .st{font:700 10.5px var(--display);letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:3px;background:var(--line);color:var(--ink)}
+.prow .st.run{background:var(--hi);color:#15171A}
+.prow .st.fin{background:var(--easy);color:#fff}
+.pnote{font-size:13.5px;background:var(--soft);border-radius:6px;padding:10px 12px;white-space:pre-wrap}
+.pacts{display:flex;flex-wrap:wrap;gap:8px}
+.lib{display:grid;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
+.lib h4{margin:0;font:700 12px var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.lib .tglrow{display:flex;flex-wrap:wrap;gap:8px}
+.lib .tglrow input{flex:1 1 200px}
+.lib select{font:14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 8px;flex:1 1 130px;min-width:0}
+.lres{display:grid;gap:4px;max-height:320px;overflow:auto}
+.lx{display:grid;gap:6px;padding:8px 10px;border-radius:6px;background:var(--soft)}
+.lx .lt{display:flex;align-items:center;gap:8px}
+.lx .tgln{flex:1;min-width:0;font-weight:600;font-size:14px}
+.lx .tgln small{display:block;font-weight:400;color:var(--muted);font-size:12px;text-transform:capitalize}
+.lx .badge{font:700 10px var(--display);letter-spacing:.1em;text-transform:uppercase;background:var(--hyb);color:#fff;padding:1px 5px;border-radius:3px;margin-left:6px;vertical-align:2px}
+.lx .lf{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.lx .lf label{flex:1 1 70px;font-size:11px}
+.lx .lf input{padding:6px 8px;font-size:14px}
+.lcredit{font-size:11.5px;color:var(--muted)}
+.xi{border:0;background:transparent;color:var(--hyb);font:600 12px var(--body);cursor:pointer;padding:2px 4px;flex:none;border-radius:4px}
+.xi:focus-visible{outline:2px solid var(--hi)}
+dialog.exd{border:0;border-radius:12px;padding:0;width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);background:var(--surface);color:var(--ink)}
+dialog.exd::backdrop{background:rgba(10,12,14,.55)}
+.exd .eh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:16px 18px 8px}
+.exd h3{font-size:28px;text-transform:uppercase}
+.exd .eb{padding:4px 18px 18px;display:grid;gap:12px}
+.exd ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.sharebtn{width:100%;background:var(--hi);border-color:var(--hi);color:#15171A}
+.shd .shprev{border-radius:10px;padding:14px;display:grid;place-items:center;min-height:160px;background-color:#d9dcd5;background-image:linear-gradient(45deg,#c4c8c0 25%,transparent 25%),linear-gradient(-45deg,#c4c8c0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#c4c8c0 75%),linear-gradient(-45deg,transparent 75%,#c4c8c0 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}
+.shd .shprev.ondark{background-color:#3a3f45;background-image:linear-gradient(45deg,#2c3035 25%,transparent 25%),linear-gradient(-45deg,#2c3035 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#2c3035 75%),linear-gradient(-45deg,transparent 75%,#2c3035 75%)}
+.shd .shprev img{max-width:100%;max-height:52vh;display:block}
+.shstyles{display:flex;flex-wrap:wrap;gap:6px}
+.shtoast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -276,6 +371,7 @@ a.ebtn{text-decoration:none;display:inline-block}
   <a class="snav" href="#plan" data-go="plan">Training plan</a>
   <a class="snav" href="#forms" data-go="forms">Exercise forms</a>
   <a class="snav" href="#log" data-go="log">Log a workout</a>
+  <a class="snav" href="#team" data-go="team">Train together</a>
   <div class="slabel">Track exercises</div>
   <div id="sideEx"></div>
   <button type="button" class="snew" id="sideNew">+ New exercise</button>
@@ -341,6 +437,7 @@ a.ebtn{text-decoration:none;display:inline-block}
 <div class="wrap" id="view-forms" hidden></div>
 <div class="wrap" id="view-log" hidden></div>
 <div class="wrap" id="view-ex" hidden></div>
+<div class="wrap" id="view-team" hidden></div>
 </div>
 <div class="ovl" id="nxOvl" hidden><div class="modal nx" role="dialog" aria-modal="true" aria-labelledby="nxTitle">
   <div class="mhead"><div><div class="eyebrow">Add to your tracker</div><h3 id="nxTitle">New exercise</h3></div></div>
@@ -372,6 +469,7 @@ a.ebtn{text-decoration:none;display:inline-block}
 </div>
 
 <script>
+window.HX={dates:new Set(),canShare:false,shareDay(){},rerender(){},renderTeam(){},joinCode(){},openGuide(){},go(){}};
 (function(){
 const TYPES={
   str:{s:"Lift",name:"Strength",tag:"Strength",v:"--str"},
@@ -629,7 +727,7 @@ function header(){
   const nm=uname.trim(); $("h1").textContent=nm?(nm+(/s$/i.test(nm)?"'":"'s")+" HYROX Block"):"My HYROX Block";
   document.title=nm?$("h1").textContent:"HYROX Block";
   $("eyebrow").textContent=Wt("HYROX Vancouver · Men's Open · 12 week block");
-  $("footer").textContent=Wt("Weights shown are Men's Open standards: sled push 152kg and sled pull 103kg (both including the sled), farmers carry 2 x 24kg, sandbag 20kg, wall ball 6kg to a 3m target. Paces update from the 5k time you enter. Run the 5k test first, then put your real time in. Your name, edits and ticks are private to you. Without signing in they stay on this device. Sign in with Google to keep them in sync on your phone and computer.");
+  $("footer").textContent=Wt("Weights shown are Men's Open standards: sled push 152kg and sled pull 103kg (both including the sled), farmers carry 2 x 24kg, sandbag 20kg, wall ball 6kg to a 3m target. Paces update from the 5k time you enter. Run the 5k test first, then put your real time in. Your name, edits and ticks are private to you. Without signing in they stay on this device. Sign in with Google to keep them in sync on your phone and computer. Workouts in Train together are shared only with the people in your crew.");
   const dl=Math.max(0,Math.round((raceDate()-today)/864e5)); $("daysLeft").textContent=dl;
   $("doneCount").textContent=done.size;
   const w=weekOf(today); $("curPhase").textContent=today<START?"Starts Sep 23":(w>12?"Done":phaseOf(w).n+(w>0?" (week "+w+")":""));
@@ -653,9 +751,9 @@ function calendar(){
     c.className="day"+(wo?"":" off")+(+dt===+today?" today":"")+(wo&&+dt===+sel?" sel":"")+(done.has(k)?" done":"");
     if(wo){c.dataset.t=wo.t;c.style.setProperty("--tc",`var(${TYPES[wo.t].v})`);c.setAttribute("aria-label",`${DNAMES[(dt.getDay()+6)%7]} ${MNAMES[m]} ${d}: ${wo.title}`);
       const sl=slotOf(dt),mk=sl&&sl.log?'<span class="mk" title="Logged workout">●</span>':sl&&sl.pin==="user"?'<span class="mk" title="You changed this day">✎</span>':(sl&&(sl.moved||sl.variant)?'<span class="mk" title="Adjusted">↻</span>':"");
-      c.innerHTML=`<div class="n">${d}${mk}</div><div class="tag"><span class="tl">${TYPES[wo.t].tag}</span><span class="ts">${TYPES[wo.t].s}</span></div><div class="lbl">${wo.short}</div><div class="dur">${wo.dur?wo.dur+" min":wo.t==="race"?"Dec "+d:""}</div>`;
+      c.innerHTML=`<div class="n">${d}${mk}</div><div class="tag"><span class="tl">${TYPES[wo.t].tag}</span><span class="ts">${TYPES[wo.t].s}</span></div><div class="lbl">${wo.short}</div><div class="dur">${wo.dur?wo.dur+" min":wo.t==="race"?"Dec "+d:""}</div>${HX.dates.has(k)?'<span class="tgdot" title="Crew workout planned"></span>':""}`;
       c.onclick=()=>{sel=dt;render();if(window.innerWidth<940)$("detail").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})};
-    }else c.innerHTML=`<div class="n">${d}</div>`;
+    }else c.innerHTML=`<div class="n">${d}</div>${HX.dates.has(k)?'<span class="tgdot" title="Crew workout planned"></span>':""}`;
     g.appendChild(c);
   }
   $("legend").innerHTML=Object.values(TYPES).map(t=>`<span style="--tc:var(${t.v})"><i></i>${t.name}</span>`).join("");
@@ -674,9 +772,11 @@ function detail(){
       ${wo.blocks.map(b=>`<div class="block"><h4>${b.h}</h4><ol>${b.i.map(x=>`<li>${x}${formChips(x)}</li>`).join("")}</ol></div>`).join("")}
       ${wo.notes.map(n=>`<div class="note">${n}</div>`).join("")}
       ${editUI()}
-      <button class="donebtn${isDone?" is":""}" id="doneBtn">${isDone?"Completed ✓ (tap to undo)":"Mark as done"}</button>
+      <div class="pacts"><button class="donebtn${isDone?" is":""}" id="doneBtn">${isDone?"Completed ✓ (tap to undo)":"Mark as done"}</button>${HX.canShare&&wo.t!=="race"?'<button class="pbtn ghost" id="shareDayBtn" type="button">Share with my crew</button>':""}</div>
     </div>`);
   $("doneBtn").onclick=()=>{done.has(k)?done.delete(k):done.add(k);store.set("hx-done",[...done]);render()};
+  if($("shareDayBtn"))$("shareDayBtn").onclick=()=>{const tx=s=>{const t=document.createElement("div");t.innerHTML=Wt(s);return t.textContent.replace(/\s+/g," ").trim()};
+    HX.shareDay({date:k,title:tx(wo.title),groups:wo.blocks.map(b=>({h:tx(b.h),i:b.i.map(tx)})),note:wo.notes.map(tx).join("\n")})};
 }
 /* ---------- station form guide ---------- */
 const STATIONS=[
@@ -919,10 +1019,12 @@ function route(){
   let v="plan",arg=null;
   if(h==="forms"||h.startsWith("forms-")){v="forms";arg=h.slice(6)||null}
   else if(h==="log")v="log";
+  else if(h==="team")v="team";
+  else if(h.startsWith("join-")){v="team";HX.joinCode(h.slice(5))}
   else if(h.startsWith("ex-")&&exById(h.slice(3))){v="ex";arg=h.slice(3)}
   view=v;viewArg=arg;
-  ["plan","forms","log","ex"].forEach(x=>{$("view-"+x).hidden=x!==v});
-  $("topTitle").textContent={plan:"Training plan",forms:"Exercise forms",log:"Log a workout",ex:(exById(arg)||{}).name||"Exercise"}[v];
+  ["plan","forms","log","ex","team"].forEach(x=>{$("view-"+x).hidden=x!==v});
+  $("topTitle").textContent={plan:"Training plan",forms:"Exercise forms",log:"Log a workout",team:"Train together",ex:(exById(arg)||{}).name||"Exercise"}[v];
   document.body.classList.remove("drawer");
   if(v!=="forms")stopForms();
   renderSide();
@@ -930,7 +1032,7 @@ function route(){
   if(v==="forms"&&arg){const el=$("form-"+arg);if(el){el.scrollIntoView({block:"start"});return}}
   window.scrollTo(0,0);
 }
-function renderView(){if(view==="forms")renderForms();else if(view==="log")renderLog();else if(view==="ex")renderEx(viewArg)}
+function renderView(){if(view==="team")HX.renderTeam();else if(view==="forms")renderForms();else if(view==="log")renderLog();else if(view==="ex")renderEx(viewArg)}
 
 /* ---------- exercise forms view ---------- */
 let fRaf=0,fT0=0;
@@ -1206,10 +1308,12 @@ window.addEventListener("resize",()=>{if(!$("ovl").hidden){sizeCanvas();if(!play
     }catch(e){setSync("Could not reach your account. Working on this device only.")}
   });
 })();
+HX.rerender=()=>{if(view==="plan"){calendar();detail()}};HX.daysToRace=()=>Math.max(0,Math.round((raceDate()-today)/864e5));HX.openGuide=openGuide;HX.go=go;
 route();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 </script>
+<script src="team.js"></script>
 
 </body>
 </html>

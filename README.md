@@ -17,7 +17,7 @@ Two ways to run it:
    * Visibility: **Public**
    * Click **Create repository**.
 3. On the new repository page, click **uploading an existing file**.
-4. Drag in **all the files from this folder** (not the folder itself): `index.html`, `firebase-config.js`, `manifest.webmanifest`, `sw.js`, the three `.png` icons, `firestore.rules` and this `README.md`.
+4. Drag in **all the files from this folder** (not the folder itself): `index.html`, `team.js`, `exercises.json`, `firebase-config.js`, `manifest.webmanifest`, `sw.js`, the three `.png` icons, `firestore.rules` and this `README.md`.
 5. Click **Commit changes**.
 6. Go to **Settings**, then **Pages** in the left menu.
    * Source: **Deploy from a branch**
@@ -64,6 +64,44 @@ The `apiKey` in Firebase web config is designed to be public. Your data is prote
 
 ---
 
+## Part 3: Train together with a partner
+
+The **Train together** page in the side menu lets a small group (a "crew") plan workouts together. Everyone in the crew sees the same workouts, ticks off their own exercises, runs their own timer and sees each other's progress live. It needs Google sign in from Part 2.
+
+### Turn it on (one time, about 2 minutes)
+
+The crew feature needs the newer database rules.
+
+1. In the [Firebase console](https://console.firebase.google.com), open the `hyrox-block` project.
+2. Go to **Build**, then **Firestore Database**, then the **Rules** tab.
+3. Delete what is there, paste in the whole of the new `firestore.rules` from this repository, and click **Publish**.
+
+### Use it
+
+1. Sign in with Google, open the menu and tap **Train together**.
+2. One person taps **Create crew**, then **Copy invite link** (or **Share invite** on a phone) and sends it to their partner.
+3. The partner opens the link, signs in with their own Google account, and joins automatically. They can also type the invite code instead.
+4. Tap **New shared workout**, or open any day in the training plan and tap **Share with my crew** to copy that day's session in.
+5. Build a workout from the exercise library (HYROX stations plus about 870 exercises) or type your own, one exercise per line.
+
+Who can see what: only crew members can see a crew's workouts and progress. Each person can only change their own ticks and timer. The crew's creator can delete any workout; everyone else can delete the workouts they created. Anyone who has the invite code can join, so only send it to people you want in.
+
+### Share to Instagram
+
+After a workout, tap **Share to Instagram** under your timer. The app makes a graphic with your time, weight moved, distance, exercises done and who you trained with. It has a see-through background, so it sits on top of your own photo.
+
+* **Copy image**, then open your Instagram story, add your photo and paste. Pinch to resize.
+* **Share…** sends it straight to Instagram or any other app.
+* **Download** saves it. In your story, add it with the **Photo** sticker if pasting doesn't work on your phone.
+
+Pick **White text** for darker photos, **Black text** for lighter ones, or **Solid card** if you want it readable on anything.
+
+Weight moved and distance are worked out from the exercises you ticked, using the numbers in each line (for example "Sled push · 4 × 25m · 152kg" counts 4 × 152 kg and 100 m), so writing sets, reps and loads in that format gives the best totals.
+
+The exercise list comes from the open [free-exercise-db](https://github.com/yuhonas/free-exercise-db) project (public domain). Photos are left out to keep the app fast.
+
+---
+
 ## Adding it to your home screen
 
 Open your GitHub link in the browser (paste it into the address bar rather than tapping it inside another app).
@@ -77,4 +115,4 @@ On iPhone, the home screen app keeps its own storage separate from Safari. If yo
 
 ## Updating the app later
 
-Upload the changed files to the repository the same way. Then open `sw.js`, change `hyrox-v1` to `hyrox-v2` (and so on each time), and commit. That makes phones pick up the new version instead of the saved copy.
+Upload the changed files to the repository the same way. Then open `sw.js`, raise the number in `VERSION` by one (for example `hyrox-v3` to `hyrox-v4`), and commit. That makes phones pick up the new version instead of the saved copy.
