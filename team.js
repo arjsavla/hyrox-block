@@ -279,7 +279,8 @@ function planHTML(p,now){
       <div class="big" data-clock="${esc(p.id)}" data-u="${esc(me)}">${clock(ms)}</div>
       <div class="acts">${run?`<button class="pbtn small" data-act="pause" type="button">Pause</button><button class="pbtn small go" data-act="finish" type="button">Finish</button>`
         :`<button class="pbtn small go" data-act="start" type="button">${ms>0?"Resume":"Start"}</button>${ms>0&&!fin?`<button class="pbtn small" data-act="finish" type="button">Finish</button>`:""}`}
-        ${e&&(ms>0||Object.keys(e.done||{}).length)?`<button class="pbtn small ghost" data-act="reset" type="button">Reset</button>`:""}</div>
+        ${e&&(ms>0||Object.keys(e.done||{}).length)?(resetArm===p.id?`<button class="pbtn small resetarm" data-act="reset" type="button">Tap again to erase your time</button>`:`<button class="pbtn small ghost" data-act="reset" type="button" title="Erases your time and ticks for this workout">Reset</button>`):""}</div>
+      ${resetArm===p.id?`<div class="resetwarn">This erases your time and ticks for this workout. Tap the red button again within 5 seconds to confirm.</div>`:""}
       ${e&&(ms>0||Object.keys(e.done||{}).length)?`<button class="pbtn small sharebtn" data-act="sharecard" type="button">Share to Instagram</button>`:""}</div>`;
   const ids=new Set((p.groups||[]).flatMap(g=>g.items.map(i=>i.id)));
   const rows=people.length?people.sort((a,b)=>(a.u===me?-1:b.u===me?1:0)).map(x=>{
@@ -298,7 +299,7 @@ function planHTML(p,now){
       </div></div></article>`;
   return h;
 }
-let pendingRender=false,confirmReplace=false,loadedTitle="",showAllPast=false;
+let resetArm=null,resetT=0,pendingRender=false,confirmReplace=false,loadedTitle="",showAllPast=false;
 function renderPlans(){
   if(HX.dragging||typingSplit()){pendingRender=true;return}
   const fw=$("pfWrap"),pw=$("plWrap");if(!fw||!pw||!ready())return;
@@ -339,7 +340,10 @@ view.addEventListener("click",e=>{
   if(a==="saveperson"){saveAsRoutine(pid,b.dataset.u,true);return}
   if(a==="splittoggle"){const k=pid+":"+b.dataset.item;openSplit.has(k)?openSplit.delete(k):openSplit.add(k);renderPlans();return}
   if(a==="spliteven"){splitEven(pid,b.dataset.item);return}
-  if(["start","pause","finish","reset"].includes(a))act(pid,a);
+  if(a==="reset"){if(resetArm!==pid){resetArm=pid;clearTimeout(resetT);resetT=setTimeout(()=>{resetArm=null;renderPlans()},5000);renderPlans();return}
+    resetArm=null;clearTimeout(resetT);act(pid,"reset");toast("Your time for this workout was reset.");return}
+  if(resetArm){resetArm=null;clearTimeout(resetT)}
+  if(["start","pause","finish"].includes(a))act(pid,a);
 });
 view.addEventListener("change",e=>{const si=e.target.closest("[data-split]");if(si){const box=si.closest(".split"),card=si.closest("[data-pid]");if(box&&card)setSplit(card.dataset.pid,box.dataset.item,si.dataset.split,si.value);return}
   const b=e.target.closest('[data-act="tick"]');if(!b)return;act(b.closest("[data-pid]").dataset.pid,"tick",b.dataset.item)});
@@ -505,7 +509,7 @@ function crewIds(extra){const ids=Object.keys(members).sort((a,b)=>(members[a].j
 const fmtU=(v,unit)=>unit==="m"?fmtDist(v):v+" "+unit;
 function splitStatus(sum,total,unit){if(total)return sum===total?`<b class="spok">${fmtU(total,unit)} all assigned</b>`:sum<total?`${fmtU(total-sum,unit)} left to assign`:`<b class="spover">${fmtU(sum-total,unit)} over</b>`;return sum?`${fmtU(sum,unit)} in total`:""}
 function splitHTML(p,it){
-  if(!String(it.t||"").trim())return"";const{total,unit}=splitUnit(it),vals=splitVals(p.id,it.id),k=p.id+":"+it.id,ids=crewIds(Object.keys(vals));
+  if(!String(it.t||"").trim()||hxOf(it)==="run")return"";const{total,unit}=splitUnit(it),vals=splitVals(p.id,it.id),k=p.id+":"+it.id,ids=crewIds(Object.keys(vals));
   const sum=Object.values(vals).reduce((a,b)=>a+b,0),has=Object.keys(vals).length;
   if(!openSplit.has(k)){
     const summ=has?ids.filter(u=>vals[u]!=null).map(u=>`${esc(u===me?"You":firstName(nm(u)))} <b class="mono">${unit==="m"?fmtDist(vals[u]):vals[u]}</b>`).join(" · "):`<span class="sphint">Not split yet</span>`;
