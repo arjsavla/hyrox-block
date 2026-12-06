@@ -199,8 +199,10 @@ function av(u){const m=members[u]||{};return avatarFor(m.name,m.photo,u)}
 function countItems(p){return(p.groups||[]).reduce((s,g)=>s+(g.items||[]).length,0)}
 function ppl(pid){return Object.keys(logs).filter(u=>logs[u]?.entries?.[pid]).map(u=>({u,e:logs[u].entries[pid]}))}
 
+let pendingAll=false;
 function renderAll(){
   if(!view)return;
+  if(crew&&crewId&&(HX.dragging||typingSplit())){pendingAll=true;return}
   let h=`<div class="vhead"><div class="eyebrow">Train together</div><h2 class="vtitle">Shared workouts</h2>
     <p class="hint" style="font-size:14px;max-width:62ch;margin:0">Plan a workout for a day with your crew. Each person ticks off their own exercises and runs their own timer, and you can watch each other's progress live.</p></div>`;
   if(!fb){view.innerHTML=h+`<div class="shared"><div class="shmsg">Google sign in isn't set up for this copy of the app, so sharing is off. Follow Part 2 of the README to turn it on.</div></div>`;return}
@@ -264,10 +266,11 @@ function planHTML(p,now){
       <div class="faces">${faces}</div>
     </button>`;
   if(!isOpen)return h+"</article>";
-  const items=(p.groups||[]).map(g=>`${g.h?`<h4>${esc(g.h)}</h4>`:""}${(g.items||[]).map(it=>{
+  const ord=mine&&mine.order;
+  const items=(p.groups||[]).map((g,gi)=>`${g.h?`<h4>${esc(g.h)}</h4>`:""}<div class="itgrp" data-g="${gi}">${sortItems(g.items||[],ord).map(it=>{
       const on=mine&&mine.done&&mine.done[it.id]!=null,others=people.filter(x=>x.u!==me&&x.e.done&&x.e.done[it.id]!=null),x=matchEx(it.t);
       const spl=on&&mine.done[it.id]>0?`<span class="spl">${clock(mine.done[it.id])}</span>`:"";
-      return `<label class="it${on?" on":""}"><input type="checkbox" data-act="tick" data-item="${esc(it.id)}"${on?" checked":""}><span class="tx">${esc(it.t)}</span>${x?`<button type="button" class="xi" data-act="exinfo" data-ex="${esc(x.k)}" aria-label="How to do ${esc(x.n)}">How to</button>`:""}${spl}<span class="tgwho">${others.map(o=>`<img src="${esc(av(o.u))}" alt="" title="${esc(nm(o.u))} done">`).join("")}</span></label>`}).join("")}`).join("");
+      return `<div class="itw"><label class="it${on?" on":""}"><button type="button" class="drag" data-k="${esc(it.id)}" aria-label="Drag to reorder ${esc(it.t)}. Or use the up and down arrow keys." title="Drag to reorder">⋮⋮</button><input type="checkbox" data-act="tick" data-item="${esc(it.id)}"${on?" checked":""}><span class="tx">${esc(it.t)}</span>${x?`<button type="button" class="xi" data-act="exinfo" data-ex="${esc(x.k)}" aria-label="How to do ${esc(x.n)}">How to</button>`:""}${spl}<span class="tgwho">${others.map(o=>`<img src="${esc(av(o.u))}" alt="" title="${esc(nm(o.u))} done">`).join("")}</span></label>${splitHTML(p,it)}</div>`}).join("")}</div>`).join("");
   const e=mine,run=e&&e.start,fin=e&&e.fin,ms=elapsed(e,now);
   const clockBox=`<div class="clock"><div class="lab">Your time${fin?" · finished":run?" · running":""}</div>
       <div class="big" data-clock="${esc(p.id)}" data-u="${esc(me)}">${clock(ms)}</div>
@@ -279,18 +282,22 @@ function planHTML(p,now){
   const rows=people.length?people.sort((a,b)=>(a.u===me?-1:b.u===me?1:0)).map(x=>{
       const n=Object.keys(x.e.done||{}).filter(id=>ids.has(id)).length,
         st=x.e.fin?'<span class="st fin">Done</span>':x.e.start?'<span class="st run">Live</span>':(elapsed(x.e,now)>0?'<span class="st">Paused</span>':"");
-      return `<div class="prow"><img src="${esc(av(x.u))}" alt=""><div class="nm">${esc(nm(x.u))}<small>${n} of ${tot} done</small></div>${st}<span class="tm" data-clock="${esc(p.id)}" data-u="${esc(x.u)}">${clock(elapsed(x.e,now))}</span></div>`}).join("")
+      const part=hasSplit(p.id,x.u),who=x.u===me?"my":firstName(nm(x.u))+"'s";
+      return `<div class="prow"><img src="${esc(av(x.u))}" alt=""><div class="nm">${esc(nm(x.u))}<small>${n} of ${tot} done · <button type="button" class="xi" data-act="saveperson" data-u="${esc(x.u)}" title="Saves ${esc(who)} order${part?` and ${esc(who)} share of each split exercise`:""} to your routines">Save ${esc(who)} ${part?"part":"version"}</button></small></div>${st}<span class="tm" data-clock="${esc(p.id)}" data-u="${esc(x.u)}">${clock(elapsed(x.e,now))}</span></div>`}).join("")
     :`<div class="hint">Nobody has started yet.</div>`;
   const canManage=p.by===me||(crew&&crew.owner===me);
   h+=`<div class="pbody">
       <div class="items">${items}</div>
       <div class="pside">${clockBox}<div class="people"><h4>Everyone</h4>${rows}</div>
         ${p.note?`<div class="pnote">${esc(p.note)}</div>`:""}
-        ${canManage?`<div class="pacts"><button class="pbtn small ghost" data-act="edit" type="button">Edit</button><button class="pbtn small warn" data-act="delete" type="button">Delete</button></div>`:""}
+        <div class="hint">Drag ⋮⋮ to put the exercises in your own order. Only your list changes.</div>
+        <div class="pacts"><button class="pbtn small ghost" data-act="saveroutine" type="button">Save as my routine</button>${canManage?`<button class="pbtn small ghost" data-act="edit" type="button">Edit</button><button class="pbtn small warn" data-act="delete" type="button">Delete</button>`:""}</div>
       </div></div></article>`;
   return h;
 }
+let pendingRender=false;
 function renderPlans(){
+  if(HX.dragging||typingSplit()){pendingRender=true;return}
   const fw=$("pfWrap"),pw=$("plWrap");if(!fw||!pw||!ready())return;
   if($("newPlanBtn"))$("newPlanBtn").hidden=!!form;
   if(form&&!$("pform")){fw.innerHTML=formHTML();$("pfSave").onclick=savePlan;$("pfCancel").onclick=()=>{form=null;fw.innerHTML="";renderPlans()};initLib()}
@@ -320,9 +327,14 @@ view.addEventListener("click",e=>{
   if(a==="edit"){const p=plans.find(x=>x.id===pid);if(!p)return;openForm({id:pid,date:p.date,title:p.title,note:p.note||"",text:groupsToText((p.groups||[]).map(g=>({h:g.h,i:g.items.map(i=>i.t)})))});return}
   if(a==="delete"){deletePlan(pid,b);return}
   if(a==="sharecard"){openShare(pid);return}
+  if(a==="saveroutine"){saveAsRoutine(pid);return}
+  if(a==="saveperson"){saveAsRoutine(pid,b.dataset.u,true);return}
+  if(a==="splittoggle"){const k=pid+":"+b.dataset.item;openSplit.has(k)?openSplit.delete(k):openSplit.add(k);renderPlans();return}
+  if(a==="spliteven"){splitEven(pid,b.dataset.item);return}
   if(["start","pause","finish","reset"].includes(a))act(pid,a);
 });
-view.addEventListener("change",e=>{const b=e.target.closest('[data-act="tick"]');if(!b)return;act(b.closest("[data-pid]").dataset.pid,"tick",b.dataset.item)});
+view.addEventListener("change",e=>{const si=e.target.closest("[data-split]");if(si){const box=si.closest(".split"),card=si.closest("[data-pid]");if(box&&card)setSplit(card.dataset.pid,box.dataset.item,si.dataset.split,si.value);return}
+  const b=e.target.closest('[data-act="tick"]');if(!b)return;act(b.closest("[data-pid]").dataset.pid,"tick",b.dataset.item)});
 
 
 /* ---------- share card: a transparent overlay for Instagram stories ---------- */
@@ -439,6 +451,70 @@ async function openShare(pid){
     catch(e){if(e&&e.name==="AbortError")return;toast("Sharing isn't available here. Use Download instead.")}};
   $("shSave").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();a.remove();toast("Saved "+fname)};
 }
+
+/* your own order for a shared workout, and saving it as a routine */
+function sortItems(items,ord){if(!ord||!ord.length)return items;const pos=id=>{const k=ord.indexOf(id);return k<0?1e9:k};
+  return items.map((it,ix)=>({it,ix})).sort((a,b)=>(pos(a.it.id)-pos(b.it.id))||(a.ix-b.ix)).map(x=>x.it)}
+function teamMove(from,to,el){const card=el.closest("[data-pid]");if(!card)return;const p=plans.find(x=>x.id===card.dataset.pid);if(!p)return;
+  const gi=+el.parentElement.dataset.g,ord=myLog.entries[p.id]&&myLog.entries[p.id].order;
+  const groups=(p.groups||[]).map(g=>sortItems(g.items||[],ord).map(i=>i.id));const arr=groups[gi];if(!arr)return;
+  const[x]=arr.splice(from,1);arr.splice(to,0,x);const e=myEntry(p.id);e.order=groups.flat();e.upd=Date.now();saveMine();renderPlans()}
+function guessBid(s){return /\bsled push/.test(s)?"push":/\bsled pull/.test(s)?"pull":/skierg|\bski\b/.test(s)?"ski":/burpee/.test(s)?"bbj":/farmer/.test(s)?"farm":/lunge/.test(s)?"lunge":/wall ?ball/.test(s)?"wb":/\brow(ing|er)?\b/.test(s)?"row":/\brun\b/.test(s)?"run":null}
+function lineInfo(t){const s=String(t).toLowerCase().replace(/,(?=\d{3}\b)/g,"");let m,load="",dist="",reps="";
+  if((m=s.match(/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*kg/)))load=parseFloat(m[2]);else if((m=s.match(/(\d+(?:\.\d+)?)\s*kg/)))load=parseFloat(m[1]);
+  const sx=s.match(/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(km|m)(?![a-z])/);
+  const d=[...s.matchAll(/(\d+(?:\.\d+)?)\s*(km|m)(?![a-z])(?!\s*target)/g)].map(x=>x[2]==="km"?parseFloat(x[1])*1000:parseFloat(x[1])).filter(v=>v>=10);
+  if(sx)dist=parseFloat(sx[1])*parseFloat(sx[2])*(sx[3]==="km"?1000:1);else if(d.length)dist=d[0];
+  if((m=s.match(/(\d+)\s*reps?\b/)))reps=parseFloat(m[1]);else if(!dist&&(m=s.match(/^[a-z][a-z\s()'’-]*?\s(\d{1,3})(?:\s*$|\s*[·(,])/)))reps=parseFloat(m[1]);
+  return{load,dist,reps}}
+function saveAsRoutine(pid,u,part){const p=plans.find(x=>x.id===pid);if(!p||!HX.saveRoutineFromLines)return;u=u||me;
+  const ent=u===me?myLog.entries[pid]:(logs[u]&&logs[u].entries&&logs[u].entries[pid]),ord=ent&&ent.order;
+  const lines=(p.groups||[]).flatMap(g=>sortItems(g.items||[],ord)).map(it=>{const x=matchEx(it.t),s=String(it.t).toLowerCase(),bid=x&&x.hx?x.g:guessBid(s),inf=lineInfo(it.t);
+    if(part&&hxOf(it)){const v=splitVals(pid,it.id)[u];if(v!=null){if(splitUnit(it).unit==="m"){inf.dist=v;inf.reps=""}else{inf.reps=v;inf.dist=""}}}
+    return{bid,name:x?x.n:it.t,...inf}});
+  const title=part?`${p.title} (${u===me?"my":firstName(nm(u))+"'s"} ${hasSplit(pid,u)?"part":"version"})`:p.title;
+  HX.saveRoutineFromLines(title,lines)}
+
+/* ---------- division: how each HYROX exercise was split between the crew ----------
+   Each person writes only to their own log, so either partner can fill in everyone's numbers.
+   Every number carries the time it was entered, and the most recent one wins. */
+const openSplit=new Set();
+function hxOf(it){const x=matchEx(it.t);return x&&x.hx?x.g:guessBid(String(it.t).toLowerCase())}
+function splitUnit(it){const i=lineInfo(it.t),g=hxOf(it);const unit=i.dist?"m":(i.reps||g==="wb")?"reps":"m";return{unit,total:(unit==="m"?i.dist:i.reps)||null}}
+function entriesFor(pid){const E={};for(const u in logs){const e=logs[u]&&logs[u].entries&&logs[u].entries[pid];if(e&&u!==me)E[u]=e}if(myLog.entries[pid])E[me]=myLog.entries[pid];return E}
+function splitVals(pid,iid){const E=entriesFor(pid),out={},at={};
+  for(const w in E){const d=E[w].div&&E[w].div[iid];if(!d)continue;
+    for(const u in d){const raw=d[u],obj=raw&&typeof raw==="object",v=obj?raw.v:raw,ts=obj?(raw.t||0):0;if(at[u]==null||ts>at[u]){at[u]=ts;out[u]=v}}}
+  for(const u in out){if(out[u]==null||out[u]===""||isNaN(+out[u]))delete out[u];else out[u]=+out[u]}
+  return out}
+function hasSplit(pid,u){const p=plans.find(x=>x.id===pid);if(!p)return false;return(p.groups||[]).some(g=>(g.items||[]).some(it=>splitVals(pid,it.id)[u]!=null))}
+function crewIds(extra){const ids=Object.keys(members).sort((a,b)=>(members[a].joined||0)-(members[b].joined||0));(extra||[]).forEach(u=>{if(!ids.includes(u))ids.push(u)});return ids}
+const fmtU=(v,unit)=>unit==="m"?fmtDist(v):v+" reps";
+function splitStatus(sum,total,unit){if(total)return sum===total?`<b class="spok">${fmtU(total,unit)} all assigned</b>`:sum<total?`${fmtU(total-sum,unit)} left to assign`:`<b class="spover">${fmtU(sum-total,unit)} over</b>`;return sum?`${fmtU(sum,unit)} in total`:""}
+function splitHTML(p,it){
+  if(!hxOf(it))return"";const{total,unit}=splitUnit(it),vals=splitVals(p.id,it.id),k=p.id+":"+it.id,ids=crewIds(Object.keys(vals));
+  const sum=Object.values(vals).reduce((a,b)=>a+b,0),has=Object.keys(vals).length;
+  if(!openSplit.has(k)){
+    const summ=has?ids.filter(u=>vals[u]!=null).map(u=>`${esc(u===me?"You":firstName(nm(u)))} <b class="mono">${unit==="m"?fmtDist(vals[u]):vals[u]}</b>`).join(" · "):`<span class="sphint">Not split yet</span>`;
+    return`<div class="split" data-item="${esc(it.id)}"><span class="splab">Division</span><span class="spsumm">${summ}</span><span class="spstat">${has?splitStatus(sum,total,unit):""}</span><button type="button" class="xi" data-act="splittoggle" data-item="${esc(it.id)}">${has?"Edit":"Split"}</button></div>`}
+  return`<div class="split open" data-item="${esc(it.id)}" data-total="${total||""}" data-unit="${unit}">
+    <div class="sphead"><span class="splab">Division${total?` of ${fmtU(total,unit)}`:""}</span><span class="spstat" data-spstat>${splitStatus(sum,total,unit)}</span></div>
+    <div class="spgrid">${ids.map(u=>`<label class="spm"><img src="${esc(av(u))}" alt=""><span class="spn">${esc(u===me?"You":nm(u))}</span><input data-split="${esc(u)}" inputmode="decimal" value="${vals[u]!=null?vals[u]:""}" placeholder="0" aria-label="${esc(u===me?"Your":nm(u)+"'s")} share, in ${unit}"><small>${unit}</small></label>`).join("")}</div>
+    <div class="pacts">${total&&ids.length>1?`<button type="button" class="pbtn small ghost" data-act="spliteven" data-item="${esc(it.id)}">Split evenly</button>`:""}<button type="button" class="pbtn small" data-act="splittoggle" data-item="${esc(it.id)}">Done</button></div>
+    <div class="sphint">Enter how much each person did. You can fill in your partner's share too.</div></div>`}
+function setSplit(pid,iid,u,raw){const e=myEntry(pid);e.div=e.div||{};const d=e.div[iid]=e.div[iid]||{};const v=parseFloat(String(raw).replace(/[^\d.]/g,""));
+  d[u]={v:String(raw).trim()===""||isNaN(v)?null:v,t:Date.now()};e.upd=Date.now();saveMine()}
+function splitEven(pid,iid){const p=plans.find(x=>x.id===pid);if(!p)return;const it=(p.groups||[]).flatMap(g=>g.items||[]).find(i=>i.id===iid);if(!it)return;
+  const{total}=splitUnit(it),ids=crewIds();if(!total||ids.length<2)return;const base=Math.floor(total/ids.length);let rem=total-base*ids.length;
+  const e=myEntry(pid);e.div=e.div||{};const now=Date.now();e.div[iid]={};ids.forEach(u=>{e.div[iid][u]={v:base+(rem>0?1:0),t:now};rem--});e.upd=Date.now();saveMine();renderPlans()}
+function typingSplit(){const a=document.activeElement;return!!(a&&a.dataset&&a.dataset.split!=null&&view.contains(a))}
+view.addEventListener("input",e=>{const si=e.target.closest("[data-split]");if(!si)return;const box=si.closest(".split");if(!box)return;
+  const sum=[...box.querySelectorAll("[data-split]")].reduce((s,x)=>{const v=parseFloat(x.value);return s+(isNaN(v)?0:v)},0);
+  const st=box.querySelector("[data-spstat]");if(st)st.innerHTML=splitStatus(sum,+box.dataset.total||null,box.dataset.unit)});
+view.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest("[data-split]")){e.preventDefault();e.target.blur()}});
+view.addEventListener("focusout",()=>setTimeout(()=>{if(typingSplit()||HX.dragging)return;if(pendingAll){pendingAll=false;pendingRender=false;renderAll()}else if(pendingRender){pendingRender=false;renderPlans()}},0));
+if(HX.sortable)HX.sortable(view,{item:".itw",handle:".drag",onMove:teamMove});
+HX.dragEnd=()=>{if(pendingAll){pendingAll=false;pendingRender=false;renderAll()}else if(pendingRender){pendingRender=false;renderPlans()}};
 
 /* hooks the main app calls */
 HX.renderTeam=()=>{renderAll();loadLib()};
