@@ -129,7 +129,10 @@ function act(pid,what,itemId){
   if(what==="pause"&&e.start){e.acc=elapsed(e,now);e.start=null}
   if(what==="finish"){e.acc=elapsed(e,now);e.start=null;e.fin=true}
   if(what==="reset"){myLog.entries[pid]={acc:0,start:null,done:{},fin:false}}
-  if(what==="tick"){if(e.done[itemId]!=null)delete e.done[itemId];else e.done[itemId]=elapsed(e,now)}
+  if(what==="tick"){e.prev=e.prev||{};
+    if(tchoice&&tchoice.pid===pid&&tchoice.itemId===itemId){tchoice=null;renderPlans();return}
+    if(e.done[itemId]!=null){if(e.done[itemId]>0)e.prev[itemId]=e.done[itemId];delete e.done[itemId]}
+    else{const nt=elapsed(e,now);if(e.prev[itemId]>0){tchoice={pid,itemId,t:nt};renderPlans();return}e.done[itemId]=nt}}
   (myLog.entries[pid]||e).upd=now;saveMine();renderPlans();
 }
 
@@ -271,9 +274,11 @@ function planHTML(p,now){
   if(!isOpen)return h+"</article>";
   const ord=mine&&mine.order;
   const items=(p.groups||[]).map((g,gi)=>`${g.h?`<h4>${esc(g.h)}</h4>`:""}<div class="itgrp" data-g="${gi}">${sortItems(g.items||[],ord).map(it=>{
-      const on=mine&&mine.done&&mine.done[it.id]!=null,others=people.filter(x=>x.u!==me&&x.e.done&&x.e.done[it.id]!=null),x=matchEx(it.t);
-      const spl=on&&mine.done[it.id]>0?`<span class="spl">${clock(mine.done[it.id])}</span>`:"";
-      return `<div class="itw"><label class="it${on?" on":""}"><button type="button" class="drag" data-k="${esc(it.id)}" aria-label="Drag to reorder ${esc(it.t)}. Or use the up and down arrow keys." title="Drag to reorder">⋮⋮</button><input type="checkbox" data-act="tick" data-item="${esc(it.id)}"${on?" checked":""}><span class="tx">${esc(it.t)}</span>${x?`<button type="button" class="xi" data-act="exinfo" data-ex="${esc(x.k)}" aria-label="How to do ${esc(x.n)}">How to</button>`:""}${spl}<span class="tgwho">${others.map(o=>`<img src="${esc(av(o.u))}" alt="" title="${esc(nm(o.u))} done">`).join("")}</span></label>${splitHTML(p,it)}</div>`}).join("")}</div>`).join("");
+      const pend=tchoice&&tchoice.pid===p.id&&tchoice.itemId===it.id,was=mine&&mine.prev&&mine.prev[it.id]>0?mine.prev[it.id]:0;
+      const on=pend||(mine&&mine.done&&mine.done[it.id]!=null),others=people.filter(x=>x.u!==me&&x.e.done&&x.e.done[it.id]!=null),x=matchEx(it.t);
+      const spl=pend?"":on&&mine.done[it.id]>0?`<span class="spl">${clock(mine.done[it.id])}</span>`:(was?`<span class="spl prevt" title="Your earlier time is kept">was ${clock(was)}</span>`:"");
+      const chooser=pend?`<div class="tchoice" role="group" aria-label="Which time to keep"><span>You already had a time for this.</span><button type="button" class="pbtn small" data-act="keepold" data-item="${esc(it.id)}">Keep old ${clock(was)}</button><button type="button" class="pbtn small ghost" data-act="usenew" data-item="${esc(it.id)}">Use new ${clock(tchoice.t)}</button><button type="button" class="xi" data-act="choicecancel">Cancel</button></div>`:"";
+      return `<div class="itw"><label class="it${on?" on":""}"><button type="button" class="drag" data-k="${esc(it.id)}" aria-label="Drag to reorder ${esc(it.t)}. Or use the up and down arrow keys." title="Drag to reorder">⋮⋮</button><input type="checkbox" data-act="tick" data-item="${esc(it.id)}"${on?" checked":""}><span class="tx">${esc(it.t)}</span>${x?`<button type="button" class="xi" data-act="exinfo" data-ex="${esc(x.k)}" aria-label="How to do ${esc(x.n)}">How to</button>`:""}${spl}<span class="tgwho">${others.map(o=>`<img src="${esc(av(o.u))}" alt="" title="${esc(nm(o.u))} done">`).join("")}</span></label>${chooser}${splitHTML(p,it)}</div>`}).join("")}</div>`).join("");
   const e=mine,run=e&&e.start,fin=e&&e.fin,ms=elapsed(e,now);
   const clockBox=`<div class="clock"><div class="lab">Your time${fin?" · finished":run?" · running":""}</div>
       <div class="big" data-clock="${esc(p.id)}" data-u="${esc(me)}">${clock(ms)}</div>
@@ -299,7 +304,7 @@ function planHTML(p,now){
       </div></div></article>`;
   return h;
 }
-let resetArm=null,resetT=0,pendingRender=false,confirmReplace=false,loadedTitle="",showAllPast=false;
+let tchoice=null,resetArm=null,resetT=0,pendingRender=false,confirmReplace=false,loadedTitle="",showAllPast=false;
 function renderPlans(){
   if(HX.dragging||typingSplit()){pendingRender=true;return}
   const fw=$("pfWrap"),pw=$("plWrap");if(!fw||!pw||!ready())return;
@@ -333,6 +338,10 @@ view.addEventListener("click",e=>{
   if(a==="toggle"){openIds.has(pid)?openIds.delete(pid):openIds.add(pid);renderPlans();return}
   if(a==="exinfo"){e.preventDefault();showEx(b.dataset.ex);return}
   if(a==="tick")return;
+  if(a==="keepold"||a==="usenew"){if(!tchoice||tchoice.pid!==pid)return;const en=myEntry(pid);en.prev=en.prev||{};const id=tchoice.itemId;
+    en.done[id]=a==="keepold"?en.prev[id]:tchoice.t;delete en.prev[id];en.upd=Date.now();tchoice=null;saveMine();renderPlans();
+    toast(a==="keepold"?"Kept your earlier time.":"Saved the new time.");return}
+  if(a==="choicecancel"){tchoice=null;renderPlans();return}
   if(a==="edit"){const p=plans.find(x=>x.id===pid);if(!p)return;openForm({id:pid,date:p.date,title:p.title,note:p.note||"",text:groupsToText((p.groups||[]).map(g=>({h:g.h,i:g.items.map(i=>i.t)})))});return}
   if(a==="delete"){deletePlan(pid,b);return}
   if(a==="sharecard"){openShare(pid);return}
