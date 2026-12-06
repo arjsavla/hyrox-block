@@ -101,7 +101,7 @@ function makeItems(groups){let n=0;return groups.map(g=>({h:g.h,items:g.i.map(t=
 async function savePlan(){
   const date=$("pfDate").value,title=$("pfTitle").value.trim(),text=$("pfText").value,note=$("pfNote").value.trim();
   const groups=textToGroups(text);
-  if(!date||!title||!groups.length){toast("Add a date, a title and at least one exercise.");return}
+  if(!date||!title||!groups.length){toast("Add a date, a title and at least one exercise with a name.");return}
   const btn=$("pfSave");btn.disabled=true;
   try{
     if(form.id){
@@ -171,7 +171,7 @@ function initLib(){
     if(q.value.trim())h+=`<div class="lx"><div class="lt"><div class="tgln">Add "${esc(q.value.trim())}" as your own exercise</div><button type="button" class="pbtn small ghost" data-lact="custom">Add</button></div></div>`;
     if(tot>40)h+=`<div class="hint">Showing 40 of ${tot}. Keep typing to narrow it down.</div>`;
     R.innerHTML=h;if($("lfS"))$("lfS").focus()};
-  const append=line=>{const ta=$("pfText");ta.value=ta.value.replace(/\s*$/,"")+(ta.value.trim()?"\n":"")+line;form.text=ta.value;toast("Added: "+line)};
+  const append=line=>{if(!form)return;(form.rows=form.rows||[]).push(lineToRow(line));renderRows();toast("Added: "+line)};
   q.oninput=()=>{openAdd=null;show()};M.onchange=show;E.onchange=show;
   R.onclick=ev=>{const b=ev.target.closest("[data-lact]");if(!b)return;const row=b.closest("[data-k]"),a=b.dataset.lact,k=row&&row.dataset.k;
     if(a==="info"){showEx(k);return}
@@ -252,8 +252,10 @@ function formHTML(){
         <select id="libM" aria-label="Muscle"><option value="">Any muscle</option></select><select id="libE" aria-label="Equipment"><option value="">Any equipment</option></select></div>
       <div class="lres" id="libR"><div class="hint">Loading library…</div></div>
       <div class="lcredit">HYROX stations plus about 870 exercises from the open free-exercise-db library.</div></div>
-    <label>Exercises<textarea id="pfText" placeholder="Warm up:&#10;10 min easy jog&#10;&#10;Main set:&#10;1 km run at race pace&#10;SkiErg 500m&#10;Wall balls 50">${esc(f.text)}</textarea></label>
-    <div class="hint">One exercise per line. Type your own or add from the library above. A line ending in a colon, like "Main set:", starts a new section.</div>
+    <div class="pfx"><div class="pfxh"><h4>Exercises</h4><span class="hint">Drag ⋮⋮ to change the order</span></div>
+      <div id="pfRows" class="pfrows"></div>
+      <div class="acts"><button class="pbtn small" id="pfAddX" type="button">+ Add exercise</button><button class="pbtn small ghost" id="pfAddH" type="button">+ Add section</button></div>
+      <datalist id="pfNames"></datalist><textarea id="pfText" hidden>${esc(f.text)}</textarea></div>
     <label>Notes (optional)<input type="text" id="pfNote" maxlength="400" value="${esc(f.note)}" placeholder="Meet at the gym at 7"></label>
     <div class="acts"><button class="pbtn" id="pfSave" type="button">${f.id?"Save changes":"Share workout"}</button><button class="pbtn ghost" id="pfCancel" type="button">Cancel</button></div>
   </div>`}
@@ -302,9 +304,10 @@ function renderPlans(){
   const fw=$("pfWrap"),pw=$("plWrap");if(!fw||!pw||!ready())return;
   if($("newPlanBtn"))$("newPlanBtn").hidden=!!form;
   if(form&&!$("pform")){fw.innerHTML=formHTML();$("pfSave").onclick=savePlan;
-    if($("pfRoutine"))$("pfRoutine").onchange=e=>{const w=HX.routineWorkout&&HX.routineWorkout(e.target.value);if(!w)return;const ta=$("pfText");
-      if(ta.value.trim()&&!confirmReplace){confirmReplace=true;toast("Choose it again to replace what's in the box.");e.target.value="";return}
-      confirmReplace=false;ta.value=groupsToText(w.groups);form.text=ta.value;const ti=$("pfTitle");if(!ti.value.trim()||ti.value===loadedTitle){ti.value=w.title;form.title=w.title}loadedTitle=w.title;toast("Loaded "+w.title)};$("pfCancel").onclick=()=>{form=null;fw.innerHTML="";renderPlans()};initLib()}
+    bindRows();renderRows();
+    if($("pfRoutine"))$("pfRoutine").onchange=e=>{const w=HX.routineWorkout&&HX.routineWorkout(e.target.value);if(!w)return;
+      if((form.rows||[]).length&&!confirmReplace){confirmReplace=true;toast("Choose it again to replace the exercises you've added.");e.target.value="";return}
+      confirmReplace=false;form.rows=textToRows(groupsToText(w.groups));renderRows();const ti=$("pfTitle");if(!ti.value.trim()||ti.value===loadedTitle){ti.value=w.title;form.title=w.title}loadedTitle=w.title;toast("Loaded "+w.title)};$("pfCancel").onclick=()=>{form=null;fw.innerHTML="";renderPlans()};initLib()}
   if(!form&&fw.innerHTML)fw.innerHTML="";
   if(!loaded){pw.innerHTML=`<div class="shmsg">${stale?"Can't reach shared workouts yet. They'll appear when the connection comes back.":"Loading shared workouts…"}</div>`;return}
   const now=Date.now(),tk=todayKey();
@@ -316,7 +319,7 @@ function renderPlans(){
   if(stale)h+=`<div class="hint">Connection is slow, so this may be out of date.</div>`;
   pw.innerHTML=h;
 }
-function openForm(f){form=f;if($("pfWrap"))$("pfWrap").innerHTML="";renderPlans();if($("pform")){$("pform").scrollIntoView({block:"start"});$("pfTitle").focus()}}
+function openForm(f){if(!f.rows)f.rows=textToRows(f.text||"");form=f;if($("pfWrap"))$("pfWrap").innerHTML="";renderPlans();if($("pform")){$("pform").scrollIntoView({block:"start"});$("pfTitle").focus()}}
 
 /* live clocks only change text, they never write */
 setInterval(()=>{if(view.hidden)return;const now=Date.now();view.querySelectorAll("[data-clock]").forEach(el=>{
@@ -485,7 +488,12 @@ function saveAsRoutine(pid,u,part){const p=plans.find(x=>x.id===pid);if(!p||!HX.
    Every number carries the time it was entered, and the most recent one wins. */
 const openSplit=new Set();
 function hxOf(it){const x=matchEx(it.t);return x&&x.hx?x.g:guessBid(String(it.t).toLowerCase())}
-function splitUnit(it){const i=lineInfo(it.t),g=hxOf(it);const unit=i.dist?"m":(i.reps||g==="wb")?"reps":"m";return{unit,total:(unit==="m"?i.dist:i.reps)||null}}
+function splitUnit(it){const s=String(it.t).toLowerCase(),i=lineInfo(it.t),g=hxOf(it);let m;
+  if(i.dist)return{unit:"m",total:i.dist};
+  if((m=s.match(/(\d+)\s*[x×]\s*(\d+)\s*cal\b/)))return{unit:"cal",total:+m[1]*+m[2]};if((m=s.match(/(\d+)\s*cal\b/)))return{unit:"cal",total:+m[1]};
+  if((m=s.match(/(\d+)\s*[x×]\s*(\d+)\s*(sec|s)\b/)))return{unit:"sec",total:+m[1]*+m[2]};if((m=s.match(/(\d+)\s*(sec|s)\b/)))return{unit:"sec",total:+m[1]};
+  if((m=s.match(/(\d+)\s*[x×]\s*(\d+)\s*reps?\b/)))return{unit:"reps",total:+m[1]*+m[2]};
+  if(i.reps)return{unit:"reps",total:i.reps};return{unit:g&&g!=="wb"?"m":"reps",total:null}}
 function entriesFor(pid){const E={};for(const u in logs){const e=logs[u]&&logs[u].entries&&logs[u].entries[pid];if(e&&u!==me)E[u]=e}if(myLog.entries[pid])E[me]=myLog.entries[pid];return E}
 function splitVals(pid,iid){const E=entriesFor(pid),out={},at={};
   for(const w in E){const d=E[w].div&&E[w].div[iid];if(!d)continue;
@@ -494,10 +502,10 @@ function splitVals(pid,iid){const E=entriesFor(pid),out={},at={};
   return out}
 function hasSplit(pid,u){const p=plans.find(x=>x.id===pid);if(!p)return false;return(p.groups||[]).some(g=>(g.items||[]).some(it=>splitVals(pid,it.id)[u]!=null))}
 function crewIds(extra){const ids=Object.keys(members).sort((a,b)=>(members[a].joined||0)-(members[b].joined||0));(extra||[]).forEach(u=>{if(!ids.includes(u))ids.push(u)});return ids}
-const fmtU=(v,unit)=>unit==="m"?fmtDist(v):v+" reps";
+const fmtU=(v,unit)=>unit==="m"?fmtDist(v):v+" "+unit;
 function splitStatus(sum,total,unit){if(total)return sum===total?`<b class="spok">${fmtU(total,unit)} all assigned</b>`:sum<total?`${fmtU(total-sum,unit)} left to assign`:`<b class="spover">${fmtU(sum-total,unit)} over</b>`;return sum?`${fmtU(sum,unit)} in total`:""}
 function splitHTML(p,it){
-  if(!hxOf(it))return"";const{total,unit}=splitUnit(it),vals=splitVals(p.id,it.id),k=p.id+":"+it.id,ids=crewIds(Object.keys(vals));
+  if(!String(it.t||"").trim())return"";const{total,unit}=splitUnit(it),vals=splitVals(p.id,it.id),k=p.id+":"+it.id,ids=crewIds(Object.keys(vals));
   const sum=Object.values(vals).reduce((a,b)=>a+b,0),has=Object.keys(vals).length;
   if(!openSplit.has(k)){
     const summ=has?ids.filter(u=>vals[u]!=null).map(u=>`${esc(u===me?"You":firstName(nm(u)))} <b class="mono">${unit==="m"?fmtDist(vals[u]):vals[u]}</b>`).join(" · "):`<span class="sphint">Not split yet</span>`;
@@ -520,6 +528,50 @@ view.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest("[data-
 view.addEventListener("focusout",()=>setTimeout(()=>{if(typingSplit()||HX.dragging)return;if(pendingAll){pendingAll=false;pendingRender=false;renderAll()}else if(pendingRender){pendingRender=false;renderPlans()}},0));
 if(HX.sortable)HX.sortable(view,{item:".itw",handle:".drag",onMove:teamMove});
 HX.dragEnd=()=>{if(pendingAll){pendingAll=false;pendingRender=false;renderAll()}else if(pendingRender){pendingRender=false;renderPlans()}};
+
+/* ---------- shared workout builder rows ---------- */
+const UNITS=["","m","km","reps","cal","sec","min"];
+const HXDEF={run:[1,"km",""],ski:[1000,"m",""],row:[1000,"m",""],push:[50,"m","152"],pull:[50,"m","103"],bbj:[80,"m",""],farm:[200,"m","24"],lunge:[100,"m","20"],wb:[100,"reps","6"]};
+const rkey=()=>Math.random().toString(36).slice(2,9);
+function lineToRow(line){let s=String(line).trim(),load="",sets="",amt="",unit="";const parts=s.split(/\s+·\s+/);let name=parts.shift()||"";
+  const takeAmt=str=>{const m=String(str).trim().match(/^(?:(\d+)\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*(km|m|reps?|cal|sec|s|min)?$/i);if(!m)return false;
+    sets=m[1]||"";amt=m[2];unit=(m[3]||"reps").toLowerCase();if(unit==="rep")unit="reps";if(unit==="s")unit="sec";return true};
+  parts.forEach(pt=>{const k=pt.match(/^(\d+(?:\.\d+)?)\s*kg$/i);if(k&&!load){load=k[1];return}if(!amt&&takeAmt(pt))return;name+=" · "+pt});
+  if(!amt){const m=name.match(/^(.*?\S)\s+((?:\d+\s*[x×]\s*)?\d+(?:\.\d+)?\s*(?:km|m|reps?|cal|sec|s|min)?)$/i);if(m&&takeAmt(m[2]))name=m[1]}
+  if(!load){const m=name.match(/^(.*?\S)\s*\(?(\d+(?:\.\d+)?)\s*kg\)?$/i);if(m){name=m[1];load=m[2]}}
+  return{k:rkey(),type:"x",name,sets,amt,unit,load}}
+function textToRows(text){return String(text||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>/:$/.test(l)&&l.length<60?{k:rkey(),type:"h",name:l.slice(0,-1).trim()}:lineToRow(l.replace(/^[-*•]\s*/,"")))}
+function rowToLine(r){const name=String(r.name||"").trim();if(!name)return"";if(r.type==="h")return name+":";
+  const u={m:"m",km:" km",reps:" reps",cal:" cal",sec:"s",min:" min"}[r.unit]||"";const a=String(r.amt||"").trim(),st=String(r.sets||"").trim();
+  const amtS=a?(st&&st!=="1"?`${st} × ${a}${u}`:`${a}${u}`):"";const l=String(r.load||"").trim();
+  return name+(amtS?" "+amtS:"")+(l?` · ${l}kg`:"")}
+function rowsToText(rows){const out=[];rows.forEach(r=>{const l=rowToLine(r);if(!l)return;if(r.type==="h"&&out.length)out.push("");out.push(l)});return out.join("\n")}
+function syncText(){const ta=$("pfText");if(!ta||!form)return;ta.value=rowsToText(form.rows||[]);form.text=ta.value}
+const rowDrag=r=>`<button type="button" class="drag" data-k="${esc(r.k)}" aria-label="Drag to reorder ${esc(r.name||"row")}. Or use the up and down arrow keys." title="Drag to reorder">⋮⋮</button>`;
+function renderRows(){const box=$("pfRows");if(!box||!form)return;const R=form.rows||(form.rows=[]);
+  box.innerHTML=R.length?R.map((r,i)=>r.type==="h"
+    ?`<div class="pfrow pfh" data-i="${i}">${rowDrag(r)}<input class="pfname" data-f="name" value="${esc(r.name)}" placeholder="Section name, e.g. Main set" aria-label="Section name"><button type="button" class="xbtn" data-rdel="${i}" aria-label="Remove section">✕</button></div>`
+    :`<div class="pfrow" data-i="${i}">${rowDrag(r)}<input class="pfname" data-f="name" list="pfNames" value="${esc(r.name)}" placeholder="Exercise, e.g. Wall balls" aria-label="Exercise" autocomplete="off">
+      <label class="pff">Sets<input data-f="sets" inputmode="numeric" value="${esc(r.sets)}" placeholder="1"></label>
+      <label class="pff">Amount<input data-f="amt" inputmode="decimal" value="${esc(r.amt)}" placeholder="e.g. 100"></label>
+      <label class="pff">Unit<select data-f="unit">${UNITS.map(u=>`<option value="${u}"${u===(r.unit||"")?" selected":""}>${u||"none"}</option>`).join("")}</select></label>
+      <label class="pff">Load kg<input data-f="load" inputmode="decimal" value="${esc(r.load)}" placeholder="optional"></label>
+      <button type="button" class="xbtn" data-rdel="${i}" aria-label="Remove exercise">✕</button></div>`).join("")
+    :`<div class="hint">No exercises yet. Tap Add exercise, pick from the library above, or start from one of your routines.</div>`;
+  syncText()}
+function bindRows(){const box=$("pfRows");if(!box||box.dataset.bound)return;box.dataset.bound="1";
+  const rowOf=el=>{const r=el.closest(".pfrow");return r?form.rows[+r.dataset.i]:null};
+  box.addEventListener("input",e=>{const f=e.target.dataset.f,r=rowOf(e.target);if(!f||!r)return;r[f]=e.target.value;syncText()});
+  box.addEventListener("change",e=>{const f=e.target.dataset.f,r=rowOf(e.target);if(!f||!r)return;r[f]=e.target.value;
+    if(f==="name"&&r.type==="x"&&!r.amt){const x=matchEx(r.name),g=x&&x.hx?x.g:guessBid(r.name.toLowerCase()),d=g&&HXDEF[g];
+      if(d){r.amt=String(d[0]);r.unit=d[1];if(!r.load&&d[2])r.load=d[2];renderRows();return}}
+    syncText()});
+  box.addEventListener("click",e=>{const b=e.target.closest("[data-rdel]");if(!b)return;form.rows.splice(+b.dataset.rdel,1);renderRows()});
+  const add=type=>{(form.rows=form.rows||[]).push({k:rkey(),type,name:"",sets:"",amt:"",unit:"",load:""});renderRows();const ins=box.querySelectorAll(".pfname");if(ins.length)ins[ins.length-1].focus()};
+  $("pfAddX").onclick=()=>add("x");$("pfAddH").onclick=()=>add("h");
+  const fill=()=>{const dl=$("pfNames");if(dl&&LIB)dl.innerHTML=[...new Set(LIB.map(x=>x.n))].map(n=>`<option value="${esc(n)}"></option>`).join("")};
+  if(LIB)fill();else loadLib().then(fill)}
+if(HX.sortable)HX.sortable(view,{item:".pfrow",handle:".drag",onMove:(f,to)=>{if(!form||!form.rows)return;const[x]=form.rows.splice(f,1);form.rows.splice(to,0,x);renderRows()}});
 
 /* hooks the main app calls */
 HX.renderTeam=()=>{renderAll();loadLib()};
