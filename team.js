@@ -246,6 +246,7 @@ function formHTML(){
       <label>Date<input type="date" id="pfDate" value="${esc(f.date)}"></label>
       <label style="flex:2 1 240px">Title<input type="text" id="pfTitle" maxlength="80" value="${esc(f.title)}" placeholder="Saturday hybrid together"></label>
     </div>
+    ${HX.routineList&&HX.routineList().length?`<div class="tgrow"><label style="flex:1 1 100%">Start from one of my routines<select id="pfRoutine" style="font:15px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;text-transform:none;letter-spacing:0"><option value="">Choose a routine</option>${HX.routineList().map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label></div>`:""}
     <div class="lib"><h4>Add from exercise library</h4>
       <div class="tglrow"><input type="search" id="libQ" placeholder="Search name, muscle or equipment" autocomplete="off" style="font:15px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px">
         <select id="libM" aria-label="Muscle"><option value="">Any muscle</option></select><select id="libE" aria-label="Equipment"><option value="">Any equipment</option></select></div>
@@ -287,28 +288,31 @@ function planHTML(p,now){
     :`<div class="hint">Nobody has started yet.</div>`;
   const canManage=p.by===me||(crew&&crew.owner===me);
   h+=`<div class="pbody">
-      <div class="items">${items}</div>
+      <div class="items">${items}<div class="pacts itsave"><button class="pbtn small" data-act="saveroutine" type="button">Save as my routine</button></div></div>
       <div class="pside">${clockBox}<div class="people"><h4>Everyone</h4>${rows}</div>
         ${p.note?`<div class="pnote">${esc(p.note)}</div>`:""}
         <div class="hint">Drag ⋮⋮ to put the exercises in your own order. Only your list changes.</div>
-        <div class="pacts"><button class="pbtn small ghost" data-act="saveroutine" type="button">Save as my routine</button>${canManage?`<button class="pbtn small ghost" data-act="edit" type="button">Edit</button><button class="pbtn small warn" data-act="delete" type="button">Delete</button>`:""}</div>
+        <div class="pacts">${canManage?`<button class="pbtn small ghost" data-act="edit" type="button">Edit</button><button class="pbtn small warn" data-act="delete" type="button">Delete</button>`:""}</div>
       </div></div></article>`;
   return h;
 }
-let pendingRender=false;
+let pendingRender=false,confirmReplace=false,loadedTitle="",showAllPast=false;
 function renderPlans(){
   if(HX.dragging||typingSplit()){pendingRender=true;return}
   const fw=$("pfWrap"),pw=$("plWrap");if(!fw||!pw||!ready())return;
   if($("newPlanBtn"))$("newPlanBtn").hidden=!!form;
-  if(form&&!$("pform")){fw.innerHTML=formHTML();$("pfSave").onclick=savePlan;$("pfCancel").onclick=()=>{form=null;fw.innerHTML="";renderPlans()};initLib()}
+  if(form&&!$("pform")){fw.innerHTML=formHTML();$("pfSave").onclick=savePlan;
+    if($("pfRoutine"))$("pfRoutine").onchange=e=>{const w=HX.routineWorkout&&HX.routineWorkout(e.target.value);if(!w)return;const ta=$("pfText");
+      if(ta.value.trim()&&!confirmReplace){confirmReplace=true;toast("Choose it again to replace what's in the box.");e.target.value="";return}
+      confirmReplace=false;ta.value=groupsToText(w.groups);form.text=ta.value;const ti=$("pfTitle");if(!ti.value.trim()||ti.value===loadedTitle){ti.value=w.title;form.title=w.title}loadedTitle=w.title;toast("Loaded "+w.title)};$("pfCancel").onclick=()=>{form=null;fw.innerHTML="";renderPlans()};initLib()}
   if(!form&&fw.innerHTML)fw.innerHTML="";
   if(!loaded){pw.innerHTML=`<div class="shmsg">${stale?"Can't reach shared workouts yet. They'll appear when the connection comes back.":"Loading shared workouts…"}</div>`;return}
   const now=Date.now(),tk=todayKey();
   if(!openedDefault){openedDefault=true;const nxt=plans.find(p=>p.date>=tk);if(nxt)openIds.add(nxt.id)}
-  const up=plans.filter(p=>p.date>=tk),past=plans.filter(p=>p.date<tk).reverse().slice(0,12);
+  const up=plans.filter(p=>p.date>=tk),allPast=plans.filter(p=>p.date<tk).reverse(),past=showAllPast?allPast:allPast.slice(0,12);
   let h="";
   if(!plans.length&&!form)h+=`<div class="shmsg">No shared workouts yet. Tap <b>New shared workout</b>, or open any day in your training plan and tap <b>Share with my crew</b>.</div>`;
-  h+=`<div class="plist">${up.length?`<div class="plgroup">Coming up</div>`+up.map(p=>planHTML(p,now)).join(""):""}${past.length?`<div class="plgroup">Past</div>`+past.map(p=>planHTML(p,now)).join(""):""}</div>`;
+  h+=`<div class="plist">${up.length?`<div class="plgroup">Coming up</div>`+up.map(p=>planHTML(p,now)).join(""):""}${past.length?`<div class="plgroup">Past</div>`+past.map(p=>planHTML(p,now)).join(""):""}${allPast.length>past.length?`<button class="pbtn ghost" type="button" id="tgOlder">Show older workouts (${allPast.length-past.length} more)</button>`:""}</div>`;
   if(stale)h+=`<div class="hint">Connection is slow, so this may be out of date.</div>`;
   pw.innerHTML=h;
 }
@@ -320,6 +324,7 @@ setInterval(()=>{if(view.hidden)return;const now=Date.now();view.querySelectorAl
   if(e&&e.start)el.textContent=clock(elapsed(e,now))})},500);
 
 view.addEventListener("click",e=>{
+  if(e.target.closest("#tgOlder")){showAllPast=true;renderPlans();return}
   const b=e.target.closest("[data-act]");if(!b)return;const card=b.closest("[data-pid]");if(!card)return;const pid=card.dataset.pid,a=b.dataset.act;
   if(a==="toggle"){openIds.has(pid)?openIds.delete(pid):openIds.add(pid);renderPlans();return}
   if(a==="exinfo"){e.preventDefault();showEx(b.dataset.ex);return}
